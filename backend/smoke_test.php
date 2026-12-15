@@ -1,4 +1,10 @@
 <?php
+// CLI only: run with `php backend/smoke_test.php`. Hidden from the web.
+if(PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit();
+}
+
 include_once __DIR__ . '/../db/conn/connection.php';
 include_once __DIR__ . '/validators.php';
 
