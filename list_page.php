@@ -142,23 +142,23 @@ $flashType = ($_GET['type'] ?? '') === 'error' ? 'error' : 'success';
                 </article>
                 <article class="stat-card stat-applied">
                     <span class="stat-label">Applied</span>
-                    <strong><?php echo $stats['applied']; ?></strong>
+                    <strong data-stat="applied"><?php echo $stats['applied']; ?></strong>
                 </article>
                 <article class="stat-card stat-interview">
                     <span class="stat-label">Interview</span>
-                    <strong><?php echo $stats['interview']; ?></strong>
+                    <strong data-stat="interview"><?php echo $stats['interview']; ?></strong>
                 </article>
                 <article class="stat-card stat-offered">
                     <span class="stat-label">Offered</span>
-                    <strong><?php echo $stats['offered']; ?></strong>
+                    <strong data-stat="offered"><?php echo $stats['offered']; ?></strong>
                 </article>
                 <article class="stat-card stat-rejected">
                     <span class="stat-label">Rejected</span>
-                    <strong><?php echo $stats['rejected']; ?></strong>
+                    <strong data-stat="rejected"><?php echo $stats['rejected']; ?></strong>
                 </article>
                 <article class="stat-card stat-active">
                     <span class="stat-label">Active Pipeline</span>
-                    <strong><?php echo $stats['active']; ?></strong>
+                    <strong data-stat="active"><?php echo $stats['active']; ?></strong>
                     <small><?php echo $stats['recent']; ?> added in last 30 days</small>
                 </article>
             </section>
@@ -266,6 +266,14 @@ $flashType = ($_GET['type'] ?? '') === 'error' ? 'error' : 'success';
             zone.closest('.board-column').querySelector('.column-count').textContent = count + ' job(s)';
         };
 
+        const statValue = (key) => document.querySelector('[data-stat="' + key + '"]');
+
+        const moveStat = (fromStatus, toStatus) => {
+            statValue(fromStatus).textContent = Number(statValue(fromStatus).textContent) - 1;
+            statValue(toStatus).textContent = Number(statValue(toStatus).textContent) + 1;
+            statValue('active').textContent = Number(statValue('applied').textContent) + Number(statValue('interview').textContent);
+        };
+
         const toast = document.getElementById('toast');
         const showToast = (message, isError = false) => {
             toast.textContent = message;
@@ -340,6 +348,7 @@ $flashType = ($_GET['type'] ?? '') === 'error' ? 'error' : 'success';
 
                     card.dataset.currentStatus = newStatus;
                     card.querySelector('select[name="status"]').value = newStatus;
+                    moveStat(oldStatus, newStatus);
                     showToast('Status updated');
                 } catch(error) {
                     fromZone.appendChild(card);
