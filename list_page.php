@@ -184,7 +184,8 @@ $flashType = ($_GET['type'] ?? '') === 'error' ? 'error' : 'success';
 
         <?php if(empty($jobs)): ?>
             <p class="empty-state">No jobs found yet. Add your first one.</p>
-        <?php else: ?>
+        <?php endif; ?>
+
             <section class="board" id="job-board">
                 <?php foreach($columns as $statusKey => $label): ?>
                     <article class="board-column" data-status="<?php echo htmlspecialchars($statusKey, ENT_QUOTES, 'UTF-8'); ?>">
@@ -241,7 +242,6 @@ $flashType = ($_GET['type'] ?? '') === 'error' ? 'error' : 'success';
                     </article>
                 <?php endforeach; ?>
             </section>
-        <?php endif; ?>
 
         <?php if($totalPages > 1): ?>
             <nav class="pagination" aria-label="Board pagination">
@@ -260,6 +260,11 @@ $flashType = ($_GET['type'] ?? '') === 'error' ? 'error' : 'success';
         const csrfToken = '<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>';
         let draggingCard = null;
         let sourceDropzone = null;
+
+        const updateColumnCount = (zone) => {
+            const count = zone.querySelectorAll('.job-card').length;
+            zone.closest('.board-column').querySelector('.column-count').textContent = count + ' job(s)';
+        };
 
         const toast = document.getElementById('toast');
         const showToast = (message, isError = false) => {
@@ -304,17 +309,21 @@ $flashType = ($_GET['type'] ?? '') === 'error' ? 'error' : 'success';
                     return;
                 }
 
+                const card = draggingCard;
+                const fromZone = sourceDropzone;
                 const newStatus = zone.dataset.status;
-                const oldStatus = draggingCard.dataset.currentStatus;
+                const oldStatus = card.dataset.currentStatus;
 
                 if(newStatus === oldStatus) {
                     return;
                 }
 
-                zone.appendChild(draggingCard);
+                zone.appendChild(card);
+                updateColumnCount(zone);
+                updateColumnCount(fromZone);
 
                 const formData = new FormData();
-                formData.append('job_id', draggingCard.dataset.jobId);
+                formData.append('job_id', card.dataset.jobId);
                 formData.append('status', newStatus);
                 formData.append('csrf_token', csrfToken);
 
@@ -329,12 +338,13 @@ $flashType = ($_GET['type'] ?? '') === 'error' ? 'error' : 'success';
                         throw new Error(result.message || 'Unable to update status.');
                     }
 
-                    draggingCard.dataset.currentStatus = newStatus;
+                    card.dataset.currentStatus = newStatus;
+                    card.querySelector('select[name="status"]').value = newStatus;
                     showToast('Status updated');
                 } catch(error) {
-                    if(sourceDropzone) {
-                        sourceDropzone.appendChild(draggingCard);
-                    }
+                    fromZone.appendChild(card);
+                    updateColumnCount(zone);
+                    updateColumnCount(fromZone);
                     showToast(error.message, true);
                 }
             });
